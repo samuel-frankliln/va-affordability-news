@@ -1,0 +1,16 @@
+{
+  "name": "va-affordability-news",
+  "version": "1.0.0",
+  "description": "Virginia Affordability Watch — AI-powered news pipeline with human editorial review",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.39.0",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "dotenv": "^16.3.1"
+  }
+}

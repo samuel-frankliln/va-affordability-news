@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Editor Dashboard — Virginia Affordability Watch</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #ffffff; --bg2: #f7f7f5; --bg3: #f0efea;
+      --border: #e5e4df; --border2: #cccbc6;
+      --text: #1a1a18; --muted: #6b6b67; --hint: #9e9d98;
+      --accent: #1a6b3c; --accent-bg: #eaf3de;
+      --danger: #a32d2d; --danger-bg: #fcebeb;
+      --warn-bg: #faeeda; --warn: #633806;
+      --info-bg: #e6f1fb; --info: #0c447c;
+    }
+    body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg2); color: var(--text); font-size: 14px; line-height: 1.6; }
+
+    /* Login screen */
+    #login-screen { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+    .login-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: 12px; padding: 36px 32px; width: 100%; max-width: 360px; }
+    .login-card h1 { font-size: 20px; font-weight: 500; margin-bottom: 4px; }
+    .login-card p { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    input[type=password], input[type=text] { width: 100%; padding: 9px 12px; border: 0.5px solid var(--border2); border-radius: 8px; font-size: 14px; background: var(--bg); color: var(--text); margin-bottom: 14px; }
+    input:focus { outline: none; border-color: var(--accent); }
+    .err-msg { font-size: 12px; color: var(--danger); margin-bottom: 10px; display: none; }
+
+    /* App shell */
+    #app { display: none; min-height: 100vh; }
+    .topbar { background: var(--bg); border-bottom: 0.5px solid var(--border); padding: 0 20px; display: flex; align-items: center; justify-content: space-between; height: 52px; }
+    .topbar-left { display: flex; align-items: center; gap: 16px; }
+    .brand { font-weight: 600; font-size: 15px; color: var(--text); text-decoration: none; }
+    .brand span { color: var(--muted); font-weight: 400; }
+    .tab { padding: 6px 14px; border-radius: 8px; border: none; background: transparent; font-size: 13px; cursor: pointer; color: var(--muted); transition: all .15s; }
+    .tab.active { background: var(--bg3); color: var(--text); font-weight: 500; }
+    .tab:hover:not(.active) { background: var(--bg2); }
+    .btn { padding: 7px 14px; border-radius: 8px; border: 0.5px solid var(--border2); font-size: 13px; cursor: pointer; background: var(--bg); color: var(--text); transition: all .15s; }
+    .btn:hover { background: var(--bg2); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--info-bg); border-color: #85b7eb; color: var(--info); }
+    .btn-primary:hover { background: #b5d4f4; }
+    .btn-approve { background: var(--accent-bg); border-color: #97c459; color: var(--accent); }
+    .btn-approve:hover { background: #c0dd97; }
+    .btn-reject { background: var(--danger-bg); border-color: #f09595; color: var(--danger); }
+    .btn-reject:hover { background: #f7c1c1; }
+    .btn-publish { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-publish:hover { background: #155830; }
+
+    /* Main content */
+    .content { max-width: 960px; margin: 0 auto; padding: 24px 20px; }
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Stats row */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 24px; }
+    .stat { background: var(--bg); border: 0.5px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat-val { font-size: 26px; font-weight: 500; }
+
+    /* Generator card */
+    .gen-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: 12px; padding: 20px 24px; margin-bottom: 20px; }
+    .gen-card h2 { font-size: 15px; font-weight: 500; margin-bottom: 16px; }
+    .field { margin-bottom: 14px; }
+    .focus-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+    .focus-btn { padding: 5px 12px; border-radius: 20px; border: 0.5px solid var(--border2); font-size: 12px; cursor: pointer; background: var(--bg2); color: var(--muted); transition: all .15s; }
+    .focus-btn.active { background: var(--accent-bg); border-color: #97c459; color: var(--accent); font-weight: 500; }
+    .focus-btn:hover:not(.active) { background: var(--bg3); }
+    .log-box { background: var(--bg2); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--muted); line-height: 1.8; min-height: 50px; display: none; margin-bottom: 12px; }
+    .log-ok { color: var(--accent); }
+    .log-err { color: var(--danger); }
+
+    /* Article cards */
+    .article-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: 12px; padding: 18px 22px; margin-bottom: 12px; }
+    .article-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+    .article-card-title { font-size: 15px; font-weight: 500; line-height: 1.4; }
+    .article-card-meta { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 8px; border-radius: 20px; white-space: nowrap; }
+    .badge-draft { background: var(--warn-bg); color: var(--warn); }
+    .badge-published { background: var(--accent-bg); color: var(--accent); }
+    .badge-rejected { background: var(--danger-bg); color: var(--danger); }
+    textarea.article-body { width: 100%; border: 0.5px solid var(--border2); border-radius: 8px; padding: 10px 12px; font-size: 13px; font-family: Georgia, serif; color: var(--text); background: var(--bg); resize: vertical; line-height: 1.7; margin-bottom: 12px; }
+    textarea.article-body:focus { outline: none; border-color: var(--accent); }
+    .source-chips { margin-bottom: 14px; }
+    .source-chip { display: inline-block; font-size: 11px; padding: 3px 10px; background: var(--bg2); border: 0.5px solid var(--border); border-radius: 20px; color: var(--muted); margin: 0 4px 4px 0; text-decoration: none; }
+    .source-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .card-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .empty { text-align: center; padding: 60px 20px; color: var(--hint); }
+    .notice { background: var(--info-bg); border: 0.5px solid #85b7eb; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: var(--info); margin-bottom: 16px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+<!-- Login -->
+<div id="login-screen">
+  <div class="login-card">
+    <h1>Editor login</h1>
+    <p>Virginia Affordability Watch dashboard</p>
+    <label>Password</label>
+    <input type="password" id="pw" placeholder="Enter editor password" onkeydown="if(event.key==='Enter')login()"/>
+    <div class="err-msg" id="login-err">Incorrect password</div>
+    <button class="btn btn-publish" style="width:100%" onclick="login()">Sign in</button>
+  </div>
+</div>
+
+<!-- App -->
+<div id="app">
+  <div class="topbar">
+    <div class="topbar-left">
+      <a class="brand" href="/" target="_blank">Virginia Affordability Watch <span>/ Editor</span></a>
+      <button class="tab active" onclick="showView('generate',this)">Generate</button>
+      <button class="tab" onclick="showView('queue',this)">Queue <span id="queue-count"></span></button>
+      <button class="tab" onclick="showView('all',this)">All articles</button>
+    </div>
+    <button class="btn" onclick="logout()">Sign out</button>
+  </div>
+
+  <div class="content">
+
+    <!-- Generate view -->
+    <div class="view active" id="view-generate">
+      <div class="stats" id="stats-row"></div>
+      <div class="gen-card">
+        <h2>Generate new article draft</h2>
+        <div class="notice">Claude will search live news sources — Virginia Mercury, Richmond Times-Dispatch, VHDA, Zillow Research, Census Bureau, and more — then write a draft for you to review.</div>
+        <div class="field">
+          <label>Search topic</label>
+          <input type="text" id="topic-input" value="Virginia housing affordability 2025"/>
+        </div>
+        <div class="field">
+          <label>Focus area</label>
+          <div class="focus-btns" id="focus-btns">
+            <button class="focus-btn active" onclick="setFocus(this,'housing costs')">Housing costs</button>
+            <button class="focus-btn" onclick="setFocus(this,'rent trends')">Rent trends</button>
+            <button class="focus-btn" onclick="setFocus(this,'mortgage rates')">Mortgage rates</button>
+            <button class="focus-btn" onclick="setFocus(this,'Virginia housing policy')">VA policy</button>
+            <button class="focus-btn" onclick="setFocus(this,'income and wages')">Income &amp; wages</button>
+            <button class="focus-btn" onclick="setFocus(this,'eviction and homelessness')">Eviction</button>
+          </div>
+        </div>
+        <div class="log-box" id="log-box"></div>
+        <button class="btn btn-primary" onclick="generate()" id="gen-btn" style="width:100%">Fetch live news &amp; generate draft</button>
+      </div>
+      <div id="gen-result"></div>
+    </div>
+
+    <!-- Queue view -->
+    <div class="view" id="view-queue">
+      <div id="queue-list"></div>
+    </div>
+
+    <!-- All articles view -->
+    <div class="view" id="view-all">
+      <div id="all-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let focusArea = 'housing costs';
+let articles = [];
+
+// ── Auth ──────────────────────────────────────────────────────────────────────
+async function login() {
+  const pw = document.getElementById('pw').value;
+  const res = await fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({password: pw}) });
+  if (res.ok) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    loadAll();
+  } else {
+    document.getElementById('login-err').style.display = 'block';
+  }
+}
+
+async function logout() {
+  await fetch('/api/logout', { method:'POST' });
+  location.reload();
+}
+
+// Check if already logged in
+fetch('/api/me').then(r=>r.json()).then(d => {
+  if (d.authenticated) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    loadAll();
+  }
+});
+
+// ── Data ──────────────────────────────────────────────────────────────────────
+async function loadAll() {
+  const res = await fetch('/api/articles/all');
+  articles = await res.json();
+  renderStats();
+  renderQueue();
+  renderAll();
+}
+
+function renderStats() {
+  const total = articles.length;
+  const drafts = articles.filter(a=>a.status==='draft').length;
+  const published = articles.filter(a=>a.status==='published').length;
+  const rejected = articles.filter(a=>a.status==='rejected').length;
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat"><div class="stat-label">Total</div><div class="stat-val">${total}</div></div>
+    <div class="stat"><div class="stat-label">Drafts</div><div class="stat-val">${drafts}</div></div>
+    <div class="stat"><div class="stat-label">Published</div><div class="stat-val">${published}</div></div>
+    <div class="stat"><div class="stat-label">Rejected</div><div class="stat-val">${rejected}</div></div>
+  `;
+  const qc = document.getElementById('queue-count');
+  qc.textContent = drafts > 0 ? `(${drafts})` : '';
+}
+
+// ── Views ─────────────────────────────────────────────────────────────────────
+function showView(id, btn) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id === 'queue') renderQueue();
+  if (id === 'all') renderAll();
+}
+
+function renderQueue() {
+  const pending = articles.filter(a=>a.status==='draft');
+  const el = document.getElementById('queue-list');
+  if (!pending.length) { el.innerHTML = '<div class="empty">No drafts awaiting review.<br>Generate some articles first.</div>'; return; }
+  el.innerHTML = pending.map(articleCard).join('');
+}
+
+function renderAll() {
+  const el = document.getElementById('all-list');
+  if (!articles.length) { el.innerHTML = '<div class="empty">No articles yet.</div>'; return; }
+  el.innerHTML = articles.map(articleCard).join('');
+}
+
+function articleCard(a) {
+  const date = new Date(a.createdAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+  const sources = (a.sources||[]).map(s =>
+    `<a class="source-chip" href="${s.url||'#'}" target="_blank">${s.name||s}</a>`
+  ).join('');
+  const badge = `<span class="badge badge-${a.status}">${a.status}</span>`;
+  const actions = a.status === 'draft' ? `
+    <button class="btn btn-approve" onclick="approve('${a.id}')">Approve &amp; publish</button>
+    <button class="btn btn-reject" onclick="reject('${a.id}')">Reject</button>
+    <button class="btn" onclick="saveEdits('${a.id}')">Save edits</button>
+  ` : a.status === 'rejected' ? `
+    <button class="btn btn-approve" onclick="approve('${a.id}')">Approve &amp; publish</button>
+    <button class="btn" onclick="deleteArticle('${a.id}')">Delete</button>
+  ` : `
+    <a class="btn" href="/article.html?id=${a.id}" target="_blank">View on site</a>
+    <button class="btn btn-reject" onclick="unpublish('${a.id}')">Unpublish</button>
+  `;
+  return `
+    <div class="article-card" id="card-${a.id}">
+      <div class="article-card-header">
+        <div class="article-card-title">${a.title}</div>
+        ${badge}
+      </div>
+      <div class="article-card-meta">${date} &middot; ${a.focus || a.topic}</div>
+      ${a.status === 'draft' ? `<textarea class="article-body" id="body-${a.id}" rows="6">${a.body}</textarea>` : `<p style="font-size:13px;color:var(--muted);margin-bottom:12px;font-family:Georgia,serif;line-height:1.7">${a.body.slice(0,240)}...</p>`}
+      ${sources ? `<div class="source-chips">${sources}</div>` : ''}
+      <div class="card-actions">${actions}</div>
+    </div>`;
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+async function approve(id) {
+  const bodyEl = document.getElementById('body-'+id);
+  const body = bodyEl ? bodyEl.value : undefined;
+  await fetch(`/api/articles/${id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({status:'published', body})});
+  await loadAll();
+}
+
+async function reject(id) {
+  await fetch(`/api/articles/${id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({status:'rejected'})});
+  await loadAll();
+}
+
+async function unpublish(id) {
+  await fetch(`/api/articles/${id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({status:'draft'})});
+  await loadAll();
+}
+
+async function saveEdits(id) {
+  const bodyEl = document.getElementById('body-'+id);
+  if (!bodyEl) return;
+  await fetch(`/api/articles/${id}`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body: JSON.stringify({body: bodyEl.value})});
+  const btn = event.target;
+  btn.textContent = 'Saved!';
+  setTimeout(()=>btn.textContent='Save edits', 1500);
+}
+
+async function deleteArticle(id) {
+  if (!confirm('Delete this article permanently?')) return;
+  await fetch(`/api/articles/${id}`, {method:'DELETE'});
+  await loadAll();
+}
+
+// ── Generator ─────────────────────────────────────────────────────────────────
+function setFocus(btn, area) {
+  focusArea = area;
+  document.querySelectorAll('.focus-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function log(msg, cls='') {
+  const box = document.getElementById('log-box');
+  box.style.display = 'block';
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = msg;
+  box.appendChild(line);
+}
+
+function clearLog() {
+  const box = document.getElementById('log-box');
+  box.innerHTML = '';
+  box.style.display = 'none';
+}
+
+async function generate() {
+  const topic = document.getElementById('topic-input').value.trim() || 'Virginia housing affordability';
+  const btn = document.getElementById('gen-btn');
+  btn.disabled = true;
+  btn.textContent = 'Working...';
+  clearLog();
+  document.getElementById('gen-result').innerHTML = '';
+
+  const evtSource = new EventSource(`/api/generate?topic=${encodeURIComponent(topic)}&focus=${encodeURIComponent(focusArea)}`);
+
+  // EventSource is GET-only, so we use fetch with POST instead
+  evtSource.close();
+
+  const res = await fetch('/api/generate', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({topic, focus: focusArea})
+  });
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let finalArticle = null;
+
+  while (true) {
+    const {done, value} = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, {stream:true});
+    const parts = buffer.split('\n\n');
+    buffer = parts.pop();
+    for (const part of parts) {
+      const lines = part.split('\n');
+      let event = 'message', data = '';
+      for (const line of lines) {
+        if (line.startsWith('event:')) event = line.slice(6).trim();
+        if (line.startsWith('data:')) data = line.slice(5).trim();
+      }
+      if (!data) continue;
+      const payload = JSON.parse(data);
+      if (event === 'status') log(payload.message);
+      if (event === 'done') { log('Done!', 'log-ok'); finalArticle = payload.article; }
+      if (event === 'error') log('Error: ' + payload.message, 'log-err');
+    }
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Fetch live news & generate draft';
+  await loadAll();
+
+  if (finalArticle) {
+    const el = document.getElementById('gen-result');
+    el.innerHTML = `<div class="article-card" style="border-color:#97c459">${articleCard(finalArticle).match(/<div class="article-card"[^>]*>([\s\S]*)<\/div>$/)?.[0] || ''}</div>`;
+    el.innerHTML = articleCard(finalArticle);
+  }
+}
+</script>
+</body>
+</html>
