@@ -1,6 +1,8 @@
 # Virginia Affordability Watch
 
 An AI-powered news pipeline that searches live news sources for Virginia housing affordability coverage, routes drafts through a human editorial review, and publishes approved articles to a clean public website.
+<img width="1489" height="1251" alt="image" src="https://github.com/user-attachments/assets/9d3ec08a-6d78-492a-a627-6a4ceeb17f1a" />
+
 
 ## How it works
 
